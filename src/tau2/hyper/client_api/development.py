@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any
+from typing import Any, Callable
 
 from tau2.environment.environment import Environment
 
@@ -778,6 +778,22 @@ def _apply_banking_seed(environment: Environment) -> None:
     }
 
 
+_REGISTERED_APPLIERS: dict[str, Callable[[Environment], None]] = {}
+
+
+def register_development_seed(
+    domain: str,
+    manifest: dict[str, Any],
+    applier: Callable[[Environment], None] | None = None,
+) -> None:
+    """Add a development seed for a domain registered outside this package.
+
+    ``applier`` adds the domain's synthetic local-test records; ``None`` adds none.
+    """
+    _MANIFESTS[domain] = manifest
+    _REGISTERED_APPLIERS[domain] = applier or (lambda environment: None)
+
+
 def apply_development_seed(environment: Environment) -> None:
     """Add fresh synthetic records to one local-test environment."""
     appliers = {
@@ -785,6 +801,7 @@ def apply_development_seed(environment: Environment) -> None:
         "airline_plus": _apply_airline_seed,
         "telecom": _apply_telecom_seed,
         "banking_knowledge": _apply_banking_seed,
+        **_REGISTERED_APPLIERS,
     }
     try:
         applier = appliers[environment.domain_name]
