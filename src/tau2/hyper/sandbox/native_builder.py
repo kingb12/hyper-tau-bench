@@ -233,6 +233,9 @@ class NativeSandboxBuilder(ABC):
             sample_scenarios_context=self._sample_scenarios_ctx,
             response_phrasing_pack=self.response_phrasing_pack,
             local_test_wiring=self.local_test_wiring,
+            docker_image=self.docker_image,
+            docker_memory=self.docker_memory,
+            docker_cpus=self.docker_cpus,
         )
         step_limit_reached = threading.Event()
 

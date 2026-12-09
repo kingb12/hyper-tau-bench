@@ -50,6 +50,9 @@ class CallbackBroker:
         response_phrasing_pack: Optional[Any] = None,
         local_test_wiring: Optional[Any] = None,
         max_local_tests: int = 50,
+        docker_image: Optional[str] = None,
+        docker_memory: Optional[str] = None,
+        docker_cpus: Optional[str] = None,
     ):
         self.kit_path = Path(kit_path).resolve()
         self.token = secrets.token_urlsafe(32)
@@ -64,8 +67,12 @@ class CallbackBroker:
         self._thread: Optional[threading.Thread] = None
         self._temp_dir = tempfile.TemporaryDirectory(prefix="tau2_callback_")
         self.callback_dir = Path(self._temp_dir.name)
+        # Local tests run the candidate in the same image as the build and final scoring (the task's sandbox image).
         self._toolkit = toolkit or LocalTestService(
             self.kit_path,
+            docker_image=docker_image,
+            docker_memory=docker_memory,
+            docker_cpus=docker_cpus,
             response_phrasing_pack=response_phrasing_pack,
             local_test_wiring=local_test_wiring,
         )

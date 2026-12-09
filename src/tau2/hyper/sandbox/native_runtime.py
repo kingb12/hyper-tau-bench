@@ -449,6 +449,9 @@ class NativeSandboxRuntime:
             self.network_name,
             "--network-alias",
             MODEL_GATEWAY_HOST,
+            # Lets model_routing.toml point at a provider on the Docker host (e.g. a local proxy).
+            "--add-host",
+            "host.docker.internal:host-gateway",
             "--read-only",
             "--tmpfs",
             "/tmp:rw,nosuid,nodev,noexec,mode=0700",
