@@ -1365,9 +1365,10 @@ def build_construction_kit(
         shutil.copytree(materials, out_dir / materials.name)
         logger.debug(f"  Copied method materials to {materials.name}/")
 
-    # 7. README
-    (out_dir / "README.md").write_text(
-        _build_construction_readme(
+    # 7. README: the generated one, or the task's own text in its place.
+    readme = task.readme_override
+    if readme is None:
+        readme = _build_construction_readme(
             domain,
             has_knowledge_base=knowledge_base_path is not None,
             has_root_sop=has_root_sop,
@@ -1377,7 +1378,7 @@ def build_construction_kit(
             method_materials_note=task.method_materials_note,
             sample_scenario_count=len(task.training_task_ids),
         )
-    )
+    (out_dir / "README.md").write_text(readme)
     logger.debug("  Wrote README.md")
 
     # 8. Simulations output directory for candidate-only simulation artifacts.

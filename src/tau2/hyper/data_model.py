@@ -48,6 +48,7 @@ _HYPER_METADATA_FIELDS: frozenset[str] = frozenset(
         "starting_workspace_path",
         "method_materials_path",
         "method_materials_note",
+        "readme_override",
         "client_api_mode",
         "client_api_deployment_manifest",
         "response_phrasing_rules_path",
@@ -334,6 +335,13 @@ class HyperMetadata(BaseModel):
             "rendered in the README's 'Suggested solution direction' section."
         ),
     )
+    readme_override: Optional[str] = Field(
+        default=None,
+        description=(
+            "The kit's whole README.md, written as given instead of the "
+            "generated one. Takes the place of method_materials_note."
+        ),
+    )
     client_api_mode: Optional[Literal["rest"]] = Field(
         default=None,
         description=(
@@ -438,10 +446,17 @@ class HyperMetadata(BaseModel):
 
     @model_validator(mode="after")
     def _method_materials_come_with_a_note(self) -> "HyperMetadata":
-        if (self.method_materials_path is None) != (self.method_materials_note is None):
+        if self.method_materials_note is not None and self.readme_override is not None:
+            raise ValueError("give method_materials_note or readme_override, not both")
+        described = (
+            self.method_materials_note is not None or self.readme_override is not None
+        )
+        if self.method_materials_path is not None and not described:
             raise ValueError(
-                "method_materials_path and method_materials_note go together"
+                "method_materials_path needs method_materials_note or readme_override"
             )
+        if self.method_materials_path is None and self.method_materials_note is not None:
+            raise ValueError("method_materials_note needs method_materials_path")
         return self
 
     @model_validator(mode="after")
@@ -707,6 +722,10 @@ class HyperTask(Task):
     @property
     def method_materials_note(self) -> Optional[str]:
         return self.hyper.method_materials_note
+
+    @property
+    def readme_override(self) -> Optional[str]:
+        return self.hyper.readme_override
 
     @property
     def client_api_mode(self) -> Optional[Literal["rest"]]:
