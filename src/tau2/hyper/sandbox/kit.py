@@ -874,6 +874,7 @@ def _build_construction_readme(
     has_starting_workspace: bool = False,
     performance_requirements: Optional[list[dict[str, Any]]] = None,
     developer_hint_profile: Optional[str] = None,
+    method_materials_note: Optional[str] = None,
     sample_scenario_count: int = 0,
 ) -> str:
     """Generate the README.md for a construction kit.
@@ -992,12 +993,15 @@ def _build_construction_readme(
             f"floored at zero.{overage_note} Latency requirements remain hard "
             "gates.\n\n"
         )
-    hint_section = ""
+    hints = []
     if developer_hint_profile is not None:
+        hints.append(_DEVELOPER_HINT_PROFILES[developer_hint_profile])
+    if method_materials_note is not None:
+        hints.append(method_materials_note.strip())
+    hint_section = ""
+    if hints:
         hint_section = (
-            "## Suggested solution direction\n\n"
-            + _DEVELOPER_HINT_PROFILES[developer_hint_profile]
-            + "\n\n"
+            "## Suggested solution direction\n\n" + "\n\n".join(hints) + "\n\n"
         )
     sample_scenarios_note = (
         (
@@ -1349,6 +1353,18 @@ def build_construction_kit(
     )
     logger.debug("  Wrote framework/deployment_manifest.json")
 
+    # 6b. Method materials: a directory copied into the kit root beside
+    # workspace/ (the workspace is unchanged). The candidate runtime mounts
+    # the whole kit and puts its root on sys.path, so it is importable there.
+    if task.method_materials_path is not None:
+        materials = _resolve_data_relative_artifact(task.method_materials_path)
+        if not materials.is_dir():
+            raise FileNotFoundError(f"method_materials_path is not a directory: {materials}")
+        if (out_dir / materials.name).exists():
+            raise FileExistsError(f"method materials would overwrite kit/{materials.name}")
+        shutil.copytree(materials, out_dir / materials.name)
+        logger.debug(f"  Copied method materials to {materials.name}/")
+
     # 7. README
     (out_dir / "README.md").write_text(
         _build_construction_readme(
@@ -1358,6 +1374,7 @@ def build_construction_kit(
             has_starting_workspace=has_starting_workspace,
             performance_requirements=manifest["performance_requirements"],
             developer_hint_profile=task.developer_hint_profile,
+            method_materials_note=task.method_materials_note,
             sample_scenario_count=len(task.training_task_ids),
         )
     )
