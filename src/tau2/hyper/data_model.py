@@ -46,6 +46,8 @@ _HYPER_METADATA_FIELDS: frozenset[str] = frozenset(
         "knowledge_base_path",
         "knowledge_base_documents",
         "starting_workspace_path",
+        "method_materials_path",
+        "method_materials_note",
         "client_api_mode",
         "client_api_deployment_manifest",
         "response_phrasing_rules_path",
@@ -316,6 +318,22 @@ class HyperMetadata(BaseModel):
             "for construction tasks."
         ),
     )
+    method_materials_path: Optional[str] = Field(
+        default=None,
+        description=(
+            "Optional path (relative to the data directory) to a directory "
+            "copied into the kit root as a sibling of workspace/, under its "
+            "own name (e.g. a library the Developer may build with). The "
+            "workspace itself is unchanged. Requires method_materials_note."
+        ),
+    )
+    method_materials_note: Optional[str] = Field(
+        default=None,
+        description=(
+            "README text pointing the Developer to method_materials_path, "
+            "rendered in the README's 'Suggested solution direction' section."
+        ),
+    )
     client_api_mode: Optional[Literal["rest"]] = Field(
         default=None,
         description=(
@@ -416,6 +434,14 @@ class HyperMetadata(BaseModel):
             )
 
             self.modality_profile = str(parse_modality_profile(self.modality_profile))
+        return self
+
+    @model_validator(mode="after")
+    def _method_materials_come_with_a_note(self) -> "HyperMetadata":
+        if (self.method_materials_path is None) != (self.method_materials_note is None):
+            raise ValueError(
+                "method_materials_path and method_materials_note go together"
+            )
         return self
 
     @model_validator(mode="after")
@@ -673,6 +699,14 @@ class HyperTask(Task):
     @property
     def starting_workspace_path(self) -> Optional[str]:
         return self.hyper.starting_workspace_path
+
+    @property
+    def method_materials_path(self) -> Optional[str]:
+        return self.hyper.method_materials_path
+
+    @property
+    def method_materials_note(self) -> Optional[str]:
+        return self.hyper.method_materials_note
 
     @property
     def client_api_mode(self) -> Optional[Literal["rest"]]:
